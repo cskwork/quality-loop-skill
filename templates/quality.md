@@ -32,6 +32,7 @@ budgets:                    # raise freely; lowering below a source number needs
   web_lcp_s: 2.5
   web_inp_ms: 200
   web_cls: 0.1
+timing_max_load: 20         # host 1-minute load at or above this turns a timing run into a gap
 release_target: none        # app-store | play | web | internal | none
 release_checklist: <path to the project's release checklist, if any>
 ledger: QUALITY-LEDGER.md

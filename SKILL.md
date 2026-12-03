@@ -9,7 +9,8 @@ license: MIT
 One standard and one loop for "is this product good enough for a paying consumer, and does it stay that way?"
 
 - **Bar**: every in-scope dimension scores >= 4 of 5, average >= 4.5 (quality >= 90%), all floors pass. A project can raise it; floors never relax.
-- **Quality %**: the average score / 5 x 100, rounded down to a whole number. Every report opens with it and the reason for each lost point.
+- **Quality %**: the average score / 5 x 100, rounded down to a whole number. It is the gate number. Every report opens with it and the reason for each lost point.
+- **Product %** and **Coverage %**: reported beside Quality % every round. Product % scores the same receipts with gaps set aside, so it moves when the product moves even while evidence is missing; it never closes a gate. Coverage % is the share of in-scope criteria with a valid receipt. Progress between rounds reads from these two; `scorecard.md` defines them.
 - **Floor**: a hard minimum (crash, data loss, broken core journey, accessibility minimum, deceptive design...). Any floor breach caps its dimension at 3 and blocks release.
 - **Receipt**: evidence bound to one build (commit or build number, date, device, language). A receipt from another build is stale.
 - **Ledger**: the project's durable quality record. Read it first, write it last.
@@ -70,6 +71,8 @@ Done when: build identity is recorded and the evidence matrix (criteria x device
 
 Run the checks in `standard.md` for every in-scope criterion: journeys through the real UI from a fresh install, screenshots at the smallest and largest device (and iPad compatibility mode for iPhone apps), measurements, test runs, store/legal checks. Use separate test profiles and data; leave the owner's devices and data alone. Name screenshots `<screen>_<device>_<lang>_<state>.png` and keep them in the override's `evidence_dir`.
 
+Evidence only a person or a physical device can produce (device timing, haptics, spoken screen reader, human first sessions, signed services) is collected in one scheduled **device batch** per release candidate, from a script the fix rounds keep ready. Fix rounds keep building between batches; those criteria show as gaps in Coverage %. Timing runs follow the quiet-host rule in `scorecard.md`: run them one at a time, after other heavy jobs stop.
+
 Done when: every in-scope criterion has a receipt or is listed as an evidence gap. A gap is reported as a gap, never as a pass.
 
 ### 3. Score and write findings
@@ -80,15 +83,15 @@ Done when: the score sheet is complete and every finding cites a receipt.
 
 ### 4. Gate
 
-The bar is met when every in-scope dimension passes, all floors pass, and, for a release candidate, the judge agrees. Send the judge prompt in `scorecard.md` to a separate agent with receipts only. An audit or a non-release round may self-score, labeled `Judge: self`; a self-score never closes a release gate.
+The bar is met when every in-scope dimension passes, all floors pass, and, for a release candidate, the judge agrees. Send the judge prompt in `scorecard.md` to two separate agents with receipts only, and report both scores; when their Quality % differ by more than 3 points, run a third and use the median. An audit or a non-release round may self-score, labeled `Judge: self`; a self-score never closes a release gate.
 
 Bar met: go to step 8. Audit mode: step 7. Otherwise: step 5.
 
 ### 5. Fix round
 
-Take blockers first, then the largest score gain per effort; at most 8 findings per round. Fix the root cause. Keep every existing check at full strength: a failing check is diagnosed at its layer, and a test changes only when the spec says the new behavior is correct, with the reason in the commit. For each fix add a ratchet guard and name it in the ledger. Preserve unrelated work and existing features.
+Plan from the score table, not from the findings list. Floor breaches first. Then take the two or three weakest dimensions and, for each, name the one product change that would move it a full point (a redesigned weak screen, a re-tuned core loop, a performance budget met at its root cause), with the receipt that will prove it. Those changes are the round; findings outside them wait unless they are blockers. A round whose plan cannot move any dimension by at least 0.5 is a polish round: say so in the ledger. Fix the root cause. Keep every existing check at full strength: a failing check is diagnosed at its layer, and a test changes only when the spec says the new behavior is correct, with the reason in the commit. For each change add a ratchet guard against the previous round's numbers (a change that speeds one screen can double memory or shrink a target), re-run on the new build every receipt the change can move, and name the guards in the ledger. Preserve unrelated work and existing features.
 
-Done when: each finding in the round is fixed with a guard, or deferred with a reason.
+Done when: each planned change is built with its receipt and a guard, or deferred with a reason.
 
 ### 6. Verify
 
@@ -102,10 +105,11 @@ Append the round to the ledger: build, date, scores, fixed, open, guards added o
 
 ### 8. Close
 
-Every mode ends here. Write the verification record to the ledger (scope, date, build, judge verdict, quality %). Stop simulators, emulators, servers, browsers, and processes this run created; delete simulator clones it made; leave the owner's own devices and sessions alone. Report in this shape. The first line is the quality %, the target, and who scored it; then one line per dimension with what it lost and the finding that cost it. Label a score with no independent judge `self-scored`.
+Every mode ends here. Write the verification record to the ledger (scope, date, build, judge verdict, quality %). Stop simulators, emulators, servers, browsers, and processes this run created; delete simulator clones it made; leave the owner's own devices and sessions alone. Report in this shape. The first line is the quality %, the target, and who scored it; the second line is Product % and Coverage %; then one line per dimension with what it lost and the finding that cost it. Label a score with no independent judge `self-scored`.
 
 ```
 Quality 82% (avg 4.13 / 5) · target >= 90% · FAIL · independent judge
+Product 86% · Coverage 91% (gaps: VoiceOver on settings)
 quality-loop · improve · profile: ios-app · build 1.2.0 (14) @ a1b2c3d · 2026-10-09
 Bar: dims >= 4, avg >= 4.5 (90%), floors pass · Judge: independent
 Why not higher:

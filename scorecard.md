@@ -2,7 +2,13 @@
 
 Score each in-scope dimension 1-5 (half points allowed) from receipts of one build. Use the lowest score across devices and languages. A floor breach caps its dimension at 3. A criterion with no receipt is a gap; n/a criteria leave the denominator; a dimension with gaps in more than a quarter of its remaining criteria cannot score above 3. A gap counts against the bar the way a fail does, but it is reported as missing evidence, never as a product defect.
 
-**Quality %:** average / 5 x 100, rounded down. A 4.5 average is 90%.
+**Quality %:** average / 5 x 100, rounded down. A 4.5 average is 90%. This is the gate number, scored by every rule above.
+
+**Product %:** score each dimension a second time from the same receipts, treating gaps as n/a (the quarter-gap cap does not apply; floor breaches and fails still count). Same formula. It shows whether the product moved in a round whose evidence is incomplete. It never closes a gate and never replaces Quality %.
+
+**Coverage %:** in-scope criteria with a valid receipt / all in-scope criteria (n/a excluded) x 100, rounded down. Low coverage with high Product % means the next step is evidence, not product work. Fix the criterion list in the ledger before the first round and keep it across rounds: two judges counting their own lists differed by 12 points on one build.
+
+**Timing receipts** (frame time, launch, hangs, latency) count only from a physical device or a quiet host: record the host's 1-minute load at the start and end of each run; at or above the override's `timing_max_load` (default 20) the run is a gap, not a pass or a product failure.
 
 **Default bar:** every in-scope dimension >= 4, average >= 4.5 (quality >= 90%), all floors pass, and for a release candidate the judge's verdict is PASS. The override can raise the bar or drop a dimension the owner verifies personally; it cannot lower a floor.
 
@@ -44,6 +50,7 @@ Bar: dims >= 4, avg >= 4.5 (90%), floors pass
 | Consumer    |       |                             | F-4 F-7 F-8 F-9 |                           |
 | Engineering |       |                             | F-7 F-10      |                             |
 Average: x.xx   Quality: xx%   Result: PASS | FAIL
+Product: xx% (per dim: <s> <s> <s> <s>)   Coverage: xx% (<n> of <m> criteria with valid receipts)
 Findings, in order of impact:
 1. [FN-2, F-2] blocker: draft lost after kill during save (resume_se3_ko_after_kill.png) -> write to temp file, fsync, rename; guard: test_kill_during_save
 Evidence gaps: <criteria with no receipt>   n/a: <criteria and reason>
@@ -75,13 +82,16 @@ contrast >= 4.5:1, targets >= 44 pt (iOS) / 24 CSS px (web), iOS text >= 11 pt;
 every screen fits on every device class including iPad compatibility mode;
 declared data collection matches actual; no deceptive pricing, renewal, pre-selection, or cancel friction;
 in-product account deletion if accounts exist; no weakened or skipped checks.
-A criterion with no receipt is a gap and blocks PASS; a stale, vacuous (asserts nothing), or flaky receipt counts as FAIL for that criterion. A criterion marked n/a with a reason you accept leaves the count.
+A criterion with no receipt is a gap and blocks PASS; a stale, vacuous (asserts nothing), or flaky receipt counts as FAIL for that criterion. A timing run whose recorded host load is at or above <timing_max_load, default 20>, or that records no load, is a gap. A criterion marked n/a with a reason you accept leaves the count.
 
 Bar: every dimension >= <4>, average >= <4.5>, all floors pass. Quality % = average / 5 x 100, rounded down.
+Also report, without changing the verdict:
+- Product %: score each dimension again from the same receipts with gaps treated as n/a (no quarter-gap cap; floor breaches and fails still count).
+- Coverage %: in-scope criteria with a valid receipt / all in-scope criteria, counted over the fixed criterion list: <ledger path or list>.
 
 Output:
-1. PASS or FAIL, quality %, average, bar.
-   For each dimension below 5: the points lost and the findings that cost them.
+1. PASS or FAIL, quality %, average, bar. Then Product % with its per-dimension scores, and Coverage %.
+   For each dimension below 5: the points lost and the findings that cost them, each marked product or evidence.
 2. Score table with the main receipt per dimension.
 3. Findings in order of impact, max 8: criterion ID if known, receipt and position, what is wrong,
    a concrete change with numbers (pt, ms, %, steps).
