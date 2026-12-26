@@ -1,6 +1,6 @@
 ---
 name: quality-loop
-description: Product quality bar and improvement loop for iPhone apps, websites, web apps, games, and other software. Scores UI/UX, function, consumer trust, and engineering against hard floors, gates release candidates with an independent judge, and ratchets every fix in a ledger. Use to audit quality, bring a product up to the bar, gate a release candidate, or maintain quality per change or on a schedule (완성도, 품질 개선 루프).
+description: "Audit and improve quality for apps, games and sites per change or schedule. Track rounds in the ledger. Check UX, function, trust and engineering floors. Bind receipts to build hashes. Release requires two independent judges. If scores differ by >3 points, add a third and use the median. 완성도, 품질 개선 루프."
 license: MIT
 ---
 
